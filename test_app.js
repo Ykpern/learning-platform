@@ -1,1 +1,9 @@
-const a=require('node:assert/strict');const {score}=require('./app');a.equal(score([1,0,0]),3);a.equal(score([0,0,1]),1);console.log('Quiz tests passed');
+const assert = require("node:assert/strict");
+const { quiz, score } = require("./app.js");
+assert.equal(score([1,0,0]), 3);
+assert.equal(score([0,0,1]), 1);
+assert.equal(score([]), 0);
+assert.equal(score([1]), 1);
+assert.equal(quiz.length, 3);
+assert.equal(quiz[0].choices[quiz[0].answer], "Queue");
+console.log("Quiz model tests passed");
