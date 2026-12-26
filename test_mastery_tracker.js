@@ -1,0 +1,11 @@
+const assert = require("node:assert/strict");
+const {inspect} = require("./mastery_tracker.js");
+const {analyze} = require("./learning_report.js");
+const data = require("./examples/scenario.json");
+const snapshot = JSON.stringify(data);
+const result = inspect(data);
+assert.equal(result.outcomes.length,3); assert.equal(result.mastered,2);
+assert.deepEqual(analyze(data).engineeringAnalysis, result);
+assert.equal(JSON.stringify(data), snapshot);
+assert.doesNotThrow(() => JSON.stringify(result));
+console.log("Engineering analysis verified");
