@@ -1,12 +1,56 @@
 # Learning Quiz Platform
 
-[![Tests](https://github.com/Ykpern/learning-platform/actions/workflows/tests.yml/badge.svg)](https://github.com/Ykpern/learning-platform/actions/workflows/tests.yml)
-
 A quiz result is more actionable when incorrect answers produce a review queue. This browser exercise uses a short fixed question bank and a transparent practice schedule.
 
-## How it works
+[![Tests](https://github.com/Ykpern/learning-platform/actions/workflows/tests.yml/badge.svg)](https://github.com/Ykpern/learning-platform/actions/workflows/tests.yml)
+
+## Run the application
+
+**Runtime:** Node.js 22 and a modern browser; no npm installation required.
+
+```sh
+git clone https://github.com/Ykpern/learning-platform.git
+cd learning-platform
+node preview_server.js 8000
+```
+
+Open <http://127.0.0.1:8000>, use the application controls and select **Generate report** in the reporting panel. For a direct terminal run of the sample:
+
+```sh
+node -e "const {analyze}=require('./learning_report.js'); console.log(JSON.stringify(analyze(require('./examples/scenario.json')),null,2))"
+```
+
+## What remains after three answers?
+
+The supplied choices produce two correct answers and one item in the practice queue. The mastery model marks two mastered questions and retains question ID two for further work.
+
+- Correct-answer count: `2` (`score`)
+- Questions labelled mastered by the demo: `2` (`engineeringAnalysis.mastered`)
+- Question IDs for practice: `[2]` (`engineeringAnalysis.practiceQueue`)
+
+Input from [`examples/scenario.json`](examples/scenario.json):
+
+```json
+{
+  "answers": [
+    1,
+    2,
+    0
+  ]
+}
+```
+
+`answers` is an array of zero-based choice indices corresponding to the fixed question order.
+
+## Try it yourself
+
+Complete the quiz with a mix of correct and incorrect answers, then inspect the resulting practice queue.
+
+## Feedback needs an item identity
 
 The quiz engine displays questions and calculates correctness. Its report provides score, unanswered items and topic review. The mastery tracker maps correct and incorrect choices to short demonstration review intervals and records which question IDs still need practice.
+
+A total score shows overall performance, while keeping per-question outcomes makes a targeted review possible. The short review intervals are illustrative scheduling rules, not validated learning predictions.
 
 ### Question-level practice queue
 
@@ -28,95 +72,23 @@ flowchart TD
     I -->|No| J["Count mastered and build practice queue"]
 ```
 
-## Getting started
+## Implementation entry points
 
-**Requirements:** Node.js 22 and a modern browser. The repository has no third-party package installation step.
+- [`quiz_engine.js`](quiz_engine.js) — Score fixed question bank. Code: `score`, `initialize`, `render`.
+- [`learning_report.js`](learning_report.js) — Mastery and review report (scenario orchestration). Code: `baseAnalyze`, `analyze`, `readData`.
+- [`mastery_tracker.js`](mastery_tracker.js) — Build practice queue. Code: `inspect`.
 
-```sh
-git clone https://github.com/Ykpern/learning-platform.git
-cd learning-platform
-```
+## Report snapshots
 
-Start the local preview server:
+Generate another report after editing a scenario. [`report_history.js`](report_history.js) compares changed, added and removed fields, including numeric deltas. Ten in-memory snapshots maximum; reload clears them. [`preview_server.js`](preview_server.js) serves [`index.html`](index.html), [`style.css`](style.css) and `GET /api/health`.
 
-```sh
-node preview_server.js 8000
-```
+## What this prototype does not provide
 
-Visit <http://127.0.0.1:8000>. Use the application controls or sample data as appropriate, select **Generate report** in the reporting panel and export the report as JSON. Generate a second report to inspect field-level changes.
+This is a small local learning exercise rather than a learning management system or validated spaced-repetition model.
 
-The reporting function can also run directly against the fixture without a browser:
+## Automated checks
 
-```sh
-node -e "const {analyze}=require('./learning_report.js'); console.log(JSON.stringify(analyze(require('./examples/scenario.json')),null,2))"
-```
-
-## Input and sample results
-
-`answers` is an array of zero-based choice indices corresponding to the fixed question order.
-
-| Field | Shape in the fixture |
-| --- | --- |
-| `answers` | array (3 items; integer) |
-
-The shipped input in `examples/scenario.json` is reproduced below.
-
-```json
-{
-  "answers": [
-    1,
-    2,
-    0
-  ]
-}
-```
-
-### What to look for in the report
-
-The values below come from an actual local run of the shipped fixture. Arrays and long objects are summarized where necessary; the full command output contains every field. Timings, random IDs or platform-dependent measurements can vary.
-
-| Result field | Meaning | Sample result |
-| --- | --- | --- |
-| `score` | Correct-answer count | `2` |
-| `engineeringAnalysis.mastered` | Questions labelled mastered by the demo | `2` |
-| `engineeringAnalysis.practiceQueue` | Question IDs for practice | `[2]` |
-
-The `engineeringAnalysis` section comes from `mastery_tracker.js`. It uses the assumptions described in the implementation notes above.
-
-### Experiment
-
-Complete the quiz with a mix of correct and incorrect answers, then inspect the resulting practice queue.
-
-## Repository map
-
-| File or directory | Responsibility |
-| --- | --- |
-| [`quiz_engine.js`](quiz_engine.js) | Score fixed question bank. |
-| [`learning_report.js`](learning_report.js) | Parse the current scenario and assemble the primary and independent reports. |
-| [`mastery_tracker.js`](mastery_tracker.js) | Build practice queue. |
-| [`examples/scenario.json`](examples/scenario.json) | Reproducible input used by the report and tests. |
-| `index.html` / `style.css` | Browser interface and responsive styling. |
-| `report_history.js` | Bounded in-memory report snapshots and field-level diff. |
-| `preview_server.js` | Loopback preview with a static asset allowlist and health endpoint. |
-| `test_*` | Standalone core tests plus scenario, analysis and integration verification. |
-| `.github/workflows/tests.yml` | CI commands for the repository. |
-
-## Preview and report history
-
-The preview server binds to loopback and serves a fixed set of application files. `GET /api/health` provides a simple local health response. The application runs in the browser, where the reporter keeps a bounded history of up to ten snapshots in memory and computes added, removed or changed fields (including numeric deltas). The history is discarded on page reload.
-
-## Tests
-
-The scenario and `mastery_tracker.js` tests check sample-specific behavior, the merged report and preservation of the input. The report-controller test uses a minimal DOM adapter, while the preview-server test makes real loopback HTTP requests. Report-history tests verify snapshots and field differences.
-
-A regression check from [`test_mastery_tracker.js`](test_mastery_tracker.js) pins the following sample expectations (excerpt):
-
-```javascript
-assert.equal(result.outcomes.length,3);
-assert.equal(result.mastered,2);
-```
-
-Run the same standalone test scripts configured in GitHub Actions:
+Commands in [GitHub Actions](.github/workflows/tests.yml):
 
 ```sh
 node test_quiz_engine.js
@@ -127,6 +99,9 @@ node test_preview_server.js
 node test_report_history.js
 ```
 
-## Scope and trade-offs
+[`test_mastery_tracker.js`](test_mastery_tracker.js) checks the sample invariants, including:
 
-This is a small local learning exercise rather than a learning management system or validated spaced-repetition model.
+```javascript
+assert.equal(result.outcomes.length,3);
+assert.equal(result.mastered,2);
+```
