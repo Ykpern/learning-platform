@@ -8,20 +8,25 @@ A quiz result is more actionable when incorrect answers produce a review queue. 
 
 The quiz engine displays questions and calculates correctness. Its report provides score, unanswered items and topic review. The mastery tracker maps correct and incorrect choices to short demonstration review intervals and records which question IDs still need practice.
 
+### Question-level practice queue
+
+The mastery tracker inspects each expected answer and gives a simple illustrative review interval, not a validated pedagogical schedule.
+
 ```mermaid
 flowchart TD
-    A["Quiz answers"]
-    B["Score fixed question bank"]
-    C["Build practice queue"]
-    D["Mastery and review report"]
-    A --> B
-    A --> C
-    B --> D
-    C --> D
-    D --> E["Inspect or export JSON"]
+    A["Fixed question bank and submitted answers"] --> B["Select next question"]
+    B --> C{"Valid selected response?"}
+    C -->|No| D["Label unanswered; practice after one day"]
+    C -->|Yes| E{"Choice matches answer key?"}
+    E -->|Yes| F["Label mastered; review after three days"]
+    E -->|No| G["Label practice; review after one day"]
+    D --> H["Store question outcome"]
+    F --> H
+    G --> H
+    H --> I{"Questions remain?"}
+    I -->|Yes| B
+    I -->|No| J["Count mastered and build practice queue"]
 ```
-
-The two branches use the same input. `mastery_tracker.js` contributes its own findings to the report assembled by `learning_report.js`, so the results can be inspected side by side.
 
 ## Getting started
 
